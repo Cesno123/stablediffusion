@@ -842,7 +842,14 @@ async function play(it,offset){st.cur=it;st.curUrl=null;if(!$("castbox").hidden)
   }else if(it.src==="dm"){
    if(window.RKApp){   // Fire-TV-App: Dailymotion sperrt das eingebaute Fenster („Forbidden“) – in Silk ansehen
     const url=`https://www.dailymotion.com/video/${encodeURIComponent(it.id)}`;window.__zkDmUrl=url;
-    msg(`LÄUFT BEI DAILYMOTION<br><small>OK = in Silk ansehen · ⏩ = nächste Sendung</small>`);
+    // als Block mit eigenen Zeilen (der Bildschirm ordnet Inhalte sonst nebeneinander) und ohne Sonderzeichen,
+    // die der Schrift des Fernsehers fehlen
+    msg(`<div style="display:flex;flex-direction:column;gap:.6em;align-items:center;text-align:center">
+      <div>Diese Sendung läuft nur bei Dailymotion</div>
+      <div style="font-size:.8em">${esc(it.title)}</div>
+      <div style="font-size:.85em;margin-top:.4em">Taste <b style="border:2px solid currentColor;border-radius:999px;padding:0 .45em">OK</b> &nbsp;in Silk ansehen</div>
+      <div style="font-size:.85em">Taste <b style="border:2px solid currentColor;border-radius:999px;padding:0 .45em">&gt;&gt;</b> &nbsp;nächste Sendung</div>
+      <div style="font-size:.65em;opacity:.7">Zurück zu Zeitkanal: Zurück-Taste · sonst geht es in 30 Sekunden weiter</div></div>`);
     st.timer=setTimeout(advance,30000);return}
    if($("ytembed").checked){
     if(it.dur&&offset>=it.dur)offset=offset%it.dur;
