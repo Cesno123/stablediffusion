@@ -841,7 +841,9 @@ async function play(it,offset){st.cur=it;st.curUrl=null;if(!$("castbox").hidden)
    v.onplaying=()=>{msg("");$("screen").classList.add("playing")};
   }else if(it.src==="dm"){
    if(window.RKApp){   // Fire-TV-App: Dailymotion sperrt das eingebaute Fenster („Forbidden“) – in Silk ansehen
-    const url=`https://www.dailymotion.com/video/${encodeURIComponent(it.id)}`;window.__zkDmUrl=url;
+    // reiner Player statt Videoseite: füllt in Silk das ganze Fenster, startet sofort an der laufenden Stelle
+    if(it.dur&&offset>=it.dur)offset=offset%it.dur;
+    const url=`https://www.dailymotion.com/embed/video/${encodeURIComponent(it.id)}?autoplay=1&start=${Math.floor(offset)}`;window.__zkDmUrl=url;
     // als Block mit eigenen Zeilen (der Bildschirm ordnet Inhalte sonst nebeneinander) und ohne Sonderzeichen,
     // die der Schrift des Fernsehers fehlen
     msg(`<div style="display:flex;flex-direction:column;gap:.6em;align-items:center;text-align:center">
