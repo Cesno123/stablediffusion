@@ -190,7 +190,8 @@ input[type=text]{font:inherit;background:var(--panel2);color:var(--fg);border:1p
     <div><div class="lbl">Sprache</div><div class="chips" id="langs"></div></div>
     <div><div class="lbl">Quellen</div><div class="src">
       <label class="toggle"><input type="checkbox" id="s_ia" checked> Internet Archive</label>
-      <label class="toggle"><input type="checkbox" id="s_dm"> Dailymotion</label>
+      <!-- Dailymotion: lässt Einbetten auf fremden Seiten nicht mehr zu („Forbidden“) – aus dem Programm genommen -->
+      <label class="toggle" style="display:none"><input type="checkbox" id="s_dm"> Dailymotion</label>
       <label class="toggle"><input type="checkbox" id="s_yt" checked> YouTube</label>
       <label class="toggle" hidden><input type="checkbox" id="s_vm"> Vimeo (Token nötig)</label>
       <label class="toggle"><input type="checkbox" id="s_wm" checked> Wikimedia Commons</label>
@@ -265,7 +266,7 @@ input[type=text]{font:inherit;background:var(--panel2);color:var(--fg);border:1p
         <div class="row" style="margin-top:8px"><button class="btn" id="testvm">Token testen</button></div>
         <div class="stat" id="vmstat"></div>
         <p class="note">Wird nur auf diesem Gerät gespeichert.</p></div>
-      <label class="toggle"><input type="checkbox" id="ytembed"> YouTube &amp; Dailymotion im Fernseher abspielen (nur auf echter Webadresse, nicht als lokale Datei)</label>
+      <label class="toggle"><input type="checkbox" id="ytembed"> YouTube im Fernseher abspielen (nur auf echter Webadresse, nicht als lokale Datei)</label>
       <label class="toggle"><input type="checkbox" id="crt"> Röhren-Streifen (Bildröhren-Effekt)</label>
       <p class="note">So funktioniert „live“: Jeder Kanal hat einen festen Sendeplan, der sich aus Jahrzehnt, Kanal und Uhrzeit ergibt. Wer zur selben Zeit einschaltet, sieht dieselbe Sendung an derselben Stelle. Alle Videos kommen direkt von den Plattformen, die App speichert nichts.</p>
       <p class="note">Viele alte Videos haben kein Jahr eingetragen. Deshalb kann gelegentlich etwas aus einem anderen Jahrzehnt auftauchen.</p>
@@ -714,7 +715,7 @@ async function tune(){
  if(!list){
   const jobs=[],names=[];
   if($("s_ia").checked){names.push("Archive");jobs.push(srcIA(c,d,l).catch(e=>{errs.push("Internet Archive");return[]}));}
-  if($("s_dm").checked){names.push("Dailymotion");jobs.push(srcDM(c,d,l).catch(e=>{errs.push("Dailymotion");return[]}));}
+  if(false&&$("s_dm").checked){names.push("Dailymotion");jobs.push(srcDM(c,d,l).catch(e=>{errs.push("Dailymotion");return[]}));}
   if($("s_yt").checked&&st.key){names.push("YouTube");jobs.push(srcYT(c,d,l).catch(e=>{errs.push("YouTube");return[]}));}
   if($("s_wm").checked){names.push("Wikimedia");jobs.push(srcWM(c,d,l).catch(e=>{errs.push("Wikimedia");return[]}));}
   if($("s_pt").checked){names.push("PeerTube");jobs.push(srcPT(c,d,l).catch(e=>{errs.push("PeerTube");return[]}));}
@@ -730,6 +731,7 @@ async function tune(){
   if(list.length)st.cache[key]=list;st.cacheStat=st.cacheStat||{};st.cacheStat[key]=st.counts;
  }
  if(tk!==st.tuneId)return; // inzwischen umgeschaltet
+ list=list.filter(x=>x.src!=="dm");   // Dailymotion spielt eingebettet nicht mehr (auch Gemerktes und Zwischengespeichertes)
  {const bs=blockSet();if(bs.size)list=list.filter(x=>!bs.has(favKey(x)))}
  // Shorts und zu kurze Videos raus (Mindestlänge je Kanal, in Sekunden)
  {const MIN={film:3600,serie:900,doku:600,tz:900,abend:300,vhs:300,kinder:120,lehr:120,sport:120,news:60,cartoon:60,musik:90,mtv:90,yesil:2700,werbung:10};

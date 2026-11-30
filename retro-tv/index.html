@@ -199,7 +199,7 @@
     <div class="chips" id="langs"></div>
     <h3>QUELLEN</h3>
     <div class="checks" id="sources"></div>
-    <label class="checks" style="margin-top:10px;align-items:center">Dailymotion-Player:
+    <label class="checks" style="display:none">Dailymotion-Player:
       <select id="dmplayer" class="plain" style="margin-top:0">
         <option value="classic">Variante B (klassisch, empfohlen)</option><option value="geo">Variante A (neu)</option>
       </select></label>
@@ -268,7 +268,7 @@ const SOURCES = [
   { id: "yt", label: "YouTube (Schlüssel nötig)" },
   { id: "mt", label: "ARD/ZDF-Mediatheken" },
   { id: "ia", label: "Internet Archive" },
-  { id: "dm", label: "Dailymotion" },
+  /* Dailymotion: lässt Einbetten auf fremden Seiten nicht mehr zu („Forbidden“) – aus dem Programm genommen */
   { id: "pt", label: "PeerTube" },
   { id: "eu", label: "Europeana / EUscreen" },
   { id: "wc", label: "Wikimedia Commons" },
@@ -282,7 +282,7 @@ const CACHE_HOURS = 24;
 /* ============================================================ */
 
 const $ = id => document.getElementById(id);
-const VERSION = "v16 · 17.11.";   // bei jeder Änderung hochzählen – zeigt, ob die neue Fassung geladen ist
+const VERSION = "v17 · 30.11.";   // bei jeder Änderung hochzählen – zeigt, ob die neue Fassung geladen ist
 const store = {
   get(k, d) { try { const v = localStorage.getItem("rk2-" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem("rk2-" + k, JSON.stringify(v)); } catch (e) {} },
@@ -452,7 +452,7 @@ async function collect(ch, d) {
   if (state.sources.eu) run("eu", searchEuropeana(terms, d));
   for (const t of terms) {
     if (state.sources.mt) run("mt", searchMediathek(t));
-    if (state.sources.dm) run("dm", searchDailymotion(t));
+    // Dailymotion nicht mehr abfragen (Einbetten gesperrt)
     if (state.sources.pt) run("pt", searchPeerTube(t));
     if (state.sources.wc) run("wc", searchCommons(t));
   }
@@ -493,7 +493,8 @@ async function loadChannel(force) {
   }
   if (token !== state.loadToken) return;          // inzwischen umgeschaltet
   state.loading = false;
-  state.all = shuffled(data.items, +d.id * 100 + state.chan + 1);
+  state.all = shuffled(data.items.filter(x => x.src !== "dm"),   // Dailymotion: Einbetten gesperrt, auch aus Speicher/Gemerktem
+    +d.id * 100 + state.chan + 1);
   applyView();
   state.pIndex = 0; state.playingKey = null;
   $("status").textContent = `${ch.name} · ${d.label}: ${data.items.length} Sendungen (${data.note})`;
