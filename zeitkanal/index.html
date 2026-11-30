@@ -491,7 +491,10 @@ async function srcDM(c,d,l){
  const de=l.q==="de";
  const q=withNat(c.fixed?(de?c.de:c.en):(de?`${c.de} ${String(d).slice(2)}er`:`${String(d).slice(2)}s ${c.en}`),l);
  const u="https://api.dailymotion.com/videos?fields=id,title,duration,allow_embed,private,geoblocking&limit=60&family_filter=true&search="+encodeURIComponent(q)+(l.dm?"&languages="+l.dm:"");
- const j=await getJSON(u);return (j.list||[]).filter(x=>!nsfw(x.title)&&x.allow_embed!==false&&!x.private&&(c.fixed||!yearOff(x.title,d))&&!(Array.isArray(x.geoblocking)&&x.geoblocking[0]==="allow"&&!x.geoblocking.includes("de"))).map(x=>({src:"dm",id:x.id,title:x.title,dur:x.duration}))}
+ const j=await getJSON(u);return (j.list||[]).filter(x=>!nsfw(x.title)&&x.allow_embed!==false&&!x.private&&(c.fixed||!yearOff(x.title,d))&&!dmBlockedDE(x.geoblocking)).map(x=>({src:"dm",id:x.id,title:x.title,dur:x.duration}))}
+// Dailymotion-Ländersperre: ["allow"] = überall, ["allow","fr",…] = nur dort, ["deny","de",…] = dort gesperrt
+function dmBlockedDE(g){if(!Array.isArray(g)||!g.length)return false;const mode=String(g[0]).toLowerCase(),cs=g.slice(1).map(x=>String(x).toLowerCase());
+ return mode==="deny"?cs.includes("de"):mode==="allow"&&cs.length?!cs.includes("de"):false}
 // Titel mit Jahreszahl außerhalb des Jahrzehnts aussortieren
 function yearOff(t,d){const y=(String(t||"").match(/\b(19[2-9]\d|20[0-2]\d)\b/g)||[]).map(Number);return y.length>0&&!y.some(v=>v>=d&&v<=d+9)}
 // Yeşilçam: Filme direkt von den offiziellen YouTube-Kanälen der Studios, dazu private VHS-Mitschnitte
@@ -827,7 +830,9 @@ async function play(it,offset){st.cur=it;st.curUrl=null;if(!$("castbox").hidden)
   }else if(it.src==="dm"){
    if($("ytembed").checked){
     if(it.dur&&offset>=it.dur)offset=offset%it.dur;
-    const fr=$("frame");fr.src=`https://geo.dailymotion.com/player.html?video=${it.id}&startTime=${Math.floor(offset)}`;fr.hidden=false;
+    // klassischer Player: der neue (geo.dailymotion.com) antwortet auf fremden Seiten mit „Forbidden“
+    const fr=$("frame");fr.referrerPolicy="strict-origin-when-cross-origin";
+    fr.src=`https://www.dailymotion.com/embed/video/${encodeURIComponent(it.id)}?autoplay=1&start=${Math.floor(offset)}`;fr.hidden=false;
     if(it.dur)st.timer=setTimeout(advance,(it.dur-offset+3)*1000);return}
    // Dailymotion verweigert das Abspielen in lokalen Dateien, daher nur als Link
    msg(`LÄUFT BEI DAILYMOTION<br><a href="https://www.dailymotion.com/video/${it.id}" target="_blank" rel="noopener" style="color:var(--accent)">Dort ansehen</a><br><small>Weiter in 10 Sekunden</small>`);
