@@ -488,10 +488,22 @@ async function srcDM(c,d,l){
  if(CH[st.ch].id==="yesil"){const j=await getJSON("https://api.dailymotion.com/videos?fields=id,title,duration,allow_embed,private&limit=100&family_filter=true&languages=tr&longer_than=45&search="+encodeURIComponent("yeşilçam film"));
   const j2=await getJSON("https://api.dailymotion.com/videos?fields=id,title,duration,allow_embed,private&limit=100&family_filter=true&longer_than=45&search="+encodeURIComponent("türk filmi tek parça")).catch(()=>({list:[]}));
   return (j.list||[]).concat(j2.list||[]).filter(x=>x.allow_embed!==false&&!x.private&&!nsfw(x.title)).map(x=>({src:"dm",id:x.id,title:x.title,dur:x.duration}))}
- const de=l.q==="de";
- const q=withNat(c.fixed?(de?c.de:c.en):(de?`${c.de} ${String(d).slice(2)}er`:`${String(d).slice(2)}s ${c.en}`),l);
- const u="https://api.dailymotion.com/videos?fields=id,title,duration,allow_embed,private,geoblocking&limit=60&family_filter=true&search="+encodeURIComponent(q)+(l.dm?"&languages="+l.dm:"");
- const j=await getJSON(u);return (j.list||[]).filter(x=>!nsfw(x.title)&&x.allow_embed!==false&&!x.private&&(c.fixed||!yearOff(x.title,d))&&!dmBlockedDE(x.geoblocking)).map(x=>({src:"dm",id:x.id,title:x.title,dur:x.duration}))}
+ const de=l.q==="de",dd=String(d).slice(2);
+ const q=withNat(c.fixed?(de?c.de:c.en):(de?`${c.de} ${dd}er`:`${dd}s ${c.en}`),l);
+ const api="https://api.dailymotion.com/videos?fields=id,title,duration,allow_embed,private,geoblocking&limit=100&family_filter=true&search=";
+ // Findet die genaue Suche nichts, breiter suchen: ohne Sprachfilter, dann ohne Jahrzehnt im Suchbegriff
+ // (das Jahrzehnt wird danach trotzdem am Titel geprüft)
+ const tries=[api+encodeURIComponent(q)+(l.dm?"&languages="+l.dm:""),api+encodeURIComponent(q),api+encodeURIComponent(withNat(de?c.de:c.en,l))];
+ let info="",anyOk=false;
+ for(let t=0;t<tries.length;t++){
+  let list;try{list=(await getJSON(tries[t])).list||[];anyOk=true}catch(e){info=`Suche ${t+1}: Fehler ${e.message}`;continue}
+  const why={embed:0,geo:0,year:0,nsfw:0};
+  const ok=list.filter(x=>{if(nsfw(x.title)){why.nsfw++;return false}if(x.allow_embed===false||x.private){why.embed++;return false}
+   if(dmBlockedDE(x.geoblocking)){why.geo++;return false}if(!c.fixed&&yearOff(x.title,d)){why.year++;return false}return true});
+  info=`Suche ${t+1}: ${list.length} geliefert`+(why.year?`, ${why.year} anderes Jahrzehnt`:"")+(why.geo?`, ${why.geo} in DE gesperrt`:"")+(why.embed?`, ${why.embed} nicht einbettbar`:"")+(why.nsfw?`, ${why.nsfw} Jugendschutz`:"");
+  if(ok.length){st.dmInfo=info;return ok.map(x=>({src:"dm",id:x.id,title:x.title,dur:x.duration}))}
+ }
+ st.dmInfo=info;if(!anyOk)throw new Error("Dailymotion");return []}
 // Dailymotion-Ländersperre: ["allow"] = überall, ["allow","fr",…] = nur dort, ["deny","de",…] = dort gesperrt
 function dmBlockedDE(g){if(!Array.isArray(g)||!g.length)return false;const mode=String(g[0]).toLowerCase(),cs=g.slice(1).map(x=>String(x).toLowerCase());
  return mode==="deny"?cs.includes("de"):mode==="allow"&&cs.length?!cs.includes("de"):false}
@@ -711,7 +723,7 @@ async function tune(){
   if($("s_eu").checked){names.push("Europeana");jobs.push(srcEU(c,d,l).catch(e=>{errs.push("Europeana");return[]}));}
   if($("s_vm").checked&&st.vkey){names.push("Vimeo");jobs.push(srcVM(c,d,l).catch(e=>{errs.push("Vimeo");return[]}));}
   const res=await Promise.all(jobs);
-  st.counts=names.map((n,i)=>errs.some(e=>e.startsWith(n==="Archive"?"Internet":n))?(n==="YouTube"&&st.ytQuota&&Date.now()-st.ytQuota<36e5?"YouTube: Tageskontingent aufgebraucht (ab 9 Uhr wieder)":`${n}: Fehler`):(n==="YouTube"&&st.ytQuota&&Date.now()-st.ytQuota<36e5&&!res[i].length?"YouTube: Tageskontingent aufgebraucht (ab 9 Uhr wieder)":n==="YouTube"&&st.ytInfo?`YouTube: ${res[i].length} (${st.ytInfo})`:`${n}: ${res[i].length}`)).join(" · ");
+  st.counts=names.map((n,i)=>errs.some(e=>e.startsWith(n==="Archive"?"Internet":n))?(n==="YouTube"&&st.ytQuota&&Date.now()-st.ytQuota<36e5?"YouTube: Tageskontingent aufgebraucht (ab 9 Uhr wieder)":`${n}: Fehler`):(n==="YouTube"&&st.ytQuota&&Date.now()-st.ytQuota<36e5&&!res[i].length?"YouTube: Tageskontingent aufgebraucht (ab 9 Uhr wieder)":n==="YouTube"&&st.ytInfo?`YouTube: ${res[i].length} (${st.ytInfo})`:n==="Dailymotion"&&st.dmInfo?`Dailymotion: ${res[i].length} (${st.dmInfo})`:`${n}: ${res[i].length}`)).join(" · ");
   // Quellen abwechselnd mischen
   list=[];const m=Math.max(0,...res.map(r=>r.length));for(let i=0;i<m;i++)res.forEach(r=>{if(r[i])list.push(r[i])});
 
