@@ -14,6 +14,9 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import android.content.Intent;
+import android.net.Uri;
+import android.webkit.JavascriptInterface;
 import android.widget.TextView;
 import android.view.Gravity;
 import android.os.SystemClock;
@@ -108,6 +111,7 @@ public class MainActivity extends Activity {
             }
         };
         web.setWebChromeClient(chrome);
+        web.addJavascriptInterface(new Bridge(), "RKApp");
 
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         if (Config.NAV) {
@@ -137,6 +141,27 @@ public class MainActivity extends Activity {
         setContentView(root);
         if (state != null) web.restoreState(state); else web.loadUrl(URL);
         web.requestFocus();
+    }
+
+    /** Für die Seite: Dailymotion-Sendungen im Silk-Browser öffnen (im eingebauten Fenster sperrt Dailymotion das
+     *  Abspielen). Nur https-Adressen von dailymotion.com, damit die Seite nichts Beliebiges starten kann. */
+    final class Bridge {
+        @JavascriptInterface
+        public boolean open(final String url) {
+            Uri u = Uri.parse(url == null ? "" : url);
+            String host = u.getHost() == null ? "" : u.getHost().toLowerCase();
+            if (!"https".equals(u.getScheme()) || !(host.equals("dailymotion.com") || host.endsWith(".dailymotion.com"))) return false;
+            runOnUiThread(new Runnable() { public void run() {
+                Intent i = new Intent(Intent.ACTION_VIEW, u);
+                i.setPackage("com.amazon.cloud9");                       // Silk
+                try { startActivity(i); }
+                catch (Exception e) {                                    // kein Silk: Standard-Browser
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
+                    catch (Exception e2) { Toast.makeText(MainActivity.this, "Kein Browser gefunden", Toast.LENGTH_LONG).show(); }
+                }
+            } });
+            return true;
+        }
     }
 
     void js(String code, ValueCallback<String> callback) {

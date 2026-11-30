@@ -808,7 +808,7 @@ async function iaFile(id){
  let len=f.length;if(typeof len==="string"&&len.includes(":")){len=len.split(":").reduce((a,b)=>a*60+ +b,0)}len=+len||0;
  return{url:`https://archive.org/download/${encodeURIComponent(id)}/${f.name.split("/").map(encodeURIComponent).join("/")}`,len}}
 
-function stop(){$("screen").classList.remove("yt");clearInterval(st.watch);st.yt=null;$("screen").classList.remove("playing");clearTimeout(st.timer);const v=$("vid");v.pause();v.removeAttribute("src");v.load();v.hidden=true;$("frame").src="about:blank";$("frame").hidden=true}
+function stop(){window.__zkDmUrl=null;$("screen").classList.remove("yt");clearInterval(st.watch);st.yt=null;$("screen").classList.remove("playing");clearTimeout(st.timer);const v=$("vid");v.pause();v.removeAttribute("src");v.load();v.hidden=true;$("frame").src="about:blank";$("frame").hidden=true}
 function off(){st.on=false;stop();$("power").textContent="AN";$("tv").classList.remove("on");msg("AUS");nowInfo("Kein Programm","Ausgeschaltet")}
 function advance(){rndNext()}
 
@@ -840,6 +840,10 @@ async function play(it,offset){st.cur=it;st.curUrl=null;if(!$("castbox").hidden)
     if(v.paused)return;if(v.currentTime===last){if(++stuck>=4){clearInterval(st.watch);advance()}}else{stuck=0;last=v.currentTime}},5000);
    v.onplaying=()=>{msg("");$("screen").classList.add("playing")};
   }else if(it.src==="dm"){
+   if(window.RKApp){   // Fire-TV-App: Dailymotion sperrt das eingebaute Fenster („Forbidden“) – in Silk ansehen
+    const url=`https://www.dailymotion.com/video/${encodeURIComponent(it.id)}`;window.__zkDmUrl=url;
+    msg(`LÄUFT BEI DAILYMOTION<br><small>OK = in Silk ansehen · ⏩ = nächste Sendung</small>`);
+    st.timer=setTimeout(advance,30000);return}
    if($("ytembed").checked){
     if(it.dur&&offset>=it.dur)offset=offset%it.dur;
     // klassischer Player: der neue (geo.dailymotion.com) antwortet auf fremden Seiten mit „Forbidden“

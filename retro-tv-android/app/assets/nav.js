@@ -165,6 +165,11 @@
   }
   function watch(cmd) {   // Zuschauen: Steuerkreuz bedient den Fernseher der Seite
     if (scrollY > 40 && !document.fullscreenElement) toTop();   // irgendwo unten gelandet? Erst zurück zum Bild
+    if (cmd === 'ok' && window.__zkDmUrl && window.RKApp) {   // Dailymotion-Sendung: in Silk ansehen
+      hint('Öffne in Silk … zurück zu Zeitkanal mit der Zurück-Taste', 4000);
+      window.RKApp.open(window.__zkDmUrl);
+      return;
+    }
     if (cmd === 'ok' || cmd === 'menu' || cmd === 'list') return go(cmd);
     var b = pageButton(cmd);
     if (b) { press(b); hint(KEYS[cmd][2]); }
